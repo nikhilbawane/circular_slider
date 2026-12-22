@@ -30,6 +30,22 @@ class CircularSliderMarker {
   })  : assert(stepIndex != null || value != null),
         assert(stepIndex == null || value == null);
 
+  CircularSliderMarker copyWith({
+    Widget? marker,
+    Size? size,
+    bool? lockRotation,
+    double? stepIndex,
+    double? value,
+  }) {
+    return CircularSliderMarker(
+      marker: marker ?? this.marker,
+      size: size ?? this.size,
+      lockRotation: lockRotation ?? this.lockRotation,
+      stepIndex: stepIndex,
+      value: value,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

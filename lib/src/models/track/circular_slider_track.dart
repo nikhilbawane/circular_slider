@@ -43,6 +43,24 @@ class CircularSliderTrack {
     this.gradientMode = GradientMode.arc,
   }) : assert(color != null || gradientColors != null);
 
+  CircularSliderTrack copyWith({
+    double? width,
+    StrokeCap? strokeCap,
+    Color? color,
+    List<Color>? gradientColors,
+    List<double>? gradientStops,
+    GradientMode? gradientMode,
+  }) {
+    return CircularSliderTrack(
+      width: width ?? this.width,
+      strokeCap: strokeCap ?? this.strokeCap,
+      color: color ?? this.color,
+      gradientColors: gradientColors ?? this.gradientColors,
+      gradientStops: gradientStops ?? this.gradientStops,
+      gradientMode: gradientMode ?? this.gradientMode,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

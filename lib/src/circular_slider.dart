@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'constants.dart';
@@ -170,38 +171,26 @@ class _CircularSliderState extends State<CircularSlider> {
     return result;
   }
 
-  void _handlePanStart(DragStartDetails details) {
+  void _handlePanStart(DragStartDetails details) =>
+      _handleDragStart(details, checkHitArea: true);
+
+  void _handleKnobPanStart(DragStartDetails details) =>
+      _handleDragStart(details, checkHitArea: false);
+
+  void _handleDragStart(DragStartDetails details,
+      {required bool checkHitArea}) {
     final RenderBox renderBox = context.findRenderObject() as RenderBox;
+    _renderBox = renderBox;
     final Size size = renderBox.size;
     final Offset center = size.center(Offset.zero);
-    final double radius = widget.radius;
 
     final Offset localPosition =
         renderBox.globalToLocal(details.globalPosition);
 
-    if (_isInHitArea(localPosition, center, radius, widget.track.width)) {
-      _isDragging = true;
-      _knobStartAngle = SliderUtils.calculateAngle(localPosition, center);
-      _knobPreviousAngle = _knobStartAngle;
-
-      final normalizedValue =
-          SliderUtils.normalize(widget.min, widget.max, widget.value);
-
-      _currentRadian = SliderUtils.lerp(
-        widget.startAngle,
-        widget.endAngle,
-        normalizedValue,
-      );
+    if (checkHitArea &&
+        !_isInHitArea(localPosition, center, widget.radius, widget.track.width)) {
+      return;
     }
-  }
-
-  void _handleKnobPanStart(DragStartDetails details) {
-    final RenderBox renderBox = context.findRenderObject() as RenderBox;
-    final Size size = renderBox.size;
-    final Offset center = size.center(Offset.zero);
-
-    final Offset localPosition =
-        renderBox.globalToLocal(details.globalPosition);
 
     _isDragging = true;
     _knobStartAngle = SliderUtils.calculateAngle(localPosition, center);
@@ -220,7 +209,7 @@ class _CircularSliderState extends State<CircularSlider> {
   void _handlePanUpdate(DragUpdateDetails details) {
     if (!_isDragging) return;
 
-    final RenderBox renderBox = context.findRenderObject() as RenderBox;
+    final RenderBox renderBox = _renderBox ??= context.findRenderObject() as RenderBox;
     final Size size = renderBox.size;
     final Offset center = size.center(Offset.zero);
 
@@ -269,82 +258,72 @@ class _CircularSliderState extends State<CircularSlider> {
     _isDragging = false;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final center = Offset((size.width / 2), size.height / 2);
+  // Cached, immutable painters. Reusing the same instance across builds lets
+  // CustomPaint skip repaints when nothing changed; they are only rebuilt
+  // when the configuration that affects them actually changes
+  // (see [_sliderConfigChanged]).
+  SliderTrackPainter? _trackPainter;
+  SliderArrowPainter? _arrowPainter;
+  List<SliderNotchPainter>? _notchPainters;
+  List<SliderTrackPainter>? _segmentPainters;
 
-        return _buildSliderStack(center);
-      },
-    );
+  // RenderBox looked up once per drag session instead of on every event.
+  RenderBox? _renderBox;
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildCachedPainters();
   }
 
-  Widget _buildSliderStack(Offset center) {
-    final sliderStack = Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        _buildTrack(),
-        if (widget.showArrow) _buildArrow(),
-        if (widget.notchGroups != null) ..._buildNotches(),
-        if (widget.segments != null) ..._buildSegments(),
-        if (widget.markers != null) ..._buildMarkers(center),
-        _buildKnob(center),
-      ],
-    );
-
-    if (widget.interactionMode.hasTrack) {
-      return GestureDetector(
-        onPanStart: _handlePanStart,
-        onPanUpdate: (details) => _handlePanUpdate(details),
-        onPanEnd: _handlePanEnd,
-        child: sliderStack,
-      );
-    } else {
-      return sliderStack;
+  @override
+  void didUpdateWidget(CircularSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_sliderConfigChanged(oldWidget)) {
+      _rebuildCachedPainters();
     }
   }
 
-  Widget _buildTrack() {
-    return CustomPaint(
-      painter: SliderTrackPainter(
-        offsetRadian: widget.offsetRadian,
-        radius: widget.radius,
-        strokeWidth: widget.track.width,
-        strokeCap: widget.track.strokeCap,
-        startRadian: widget.startAngle,
-        lengthRadian:
-            SliderUtils.getRadianLength(widget.startAngle, widget.endAngle),
-        color: widget.track.color,
-        gradientColors: widget.track.gradientColors,
-        gradientStops: widget.track.gradientStops,
-        gradientMode: widget.track.gradientMode,
-      ),
-      child: Container(),
-    );
+  bool _sliderConfigChanged(CircularSlider oldWidget) {
+    return widget.radius != oldWidget.radius ||
+        widget.offsetRadian != oldWidget.offsetRadian ||
+        widget.startAngle != oldWidget.startAngle ||
+        widget.endAngle != oldWidget.endAngle ||
+        widget.track != oldWidget.track ||
+        widget.knobSize != oldWidget.knobSize ||
+        widget.knobAlignment != oldWidget.knobAlignment ||
+        !listEquals(widget.notchGroups, oldWidget.notchGroups) ||
+        !listEquals(widget.segments, oldWidget.segments);
   }
 
-  Widget _buildArrow() {
+  void _rebuildCachedPainters() {
     final arcLength =
         SliderUtils.getRadianLength(widget.startAngle, widget.endAngle);
 
-    return CustomPaint(
-      painter: SliderArrowPainter(
-        offsetRadian: widget.offsetRadian,
-        radius: widget.radius,
-        strokeWidth: 2.0,
-        startRadian: widget.startAngle + 0.9 * arcLength,
-        lengthRadian: 0.1 * arcLength,
-        color: const Color(0xFF9E9E9E),
-      ),
-      child: Container(),
+    _trackPainter = SliderTrackPainter(
+      offsetRadian: widget.offsetRadian,
+      radius: widget.radius,
+      strokeWidth: widget.track.width,
+      strokeCap: widget.track.strokeCap,
+      startRadian: widget.startAngle,
+      lengthRadian: arcLength,
+      color: widget.track.color,
+      gradientColors: widget.track.gradientColors,
+      gradientStops: widget.track.gradientStops,
+      gradientMode: widget.track.gradientMode,
     );
-  }
 
-  List<Widget> _buildNotches() {
-    return widget.notchGroups!.map((group) {
+    _arrowPainter = SliderArrowPainter(
+      offsetRadian: widget.offsetRadian,
+      radius: widget.radius,
+      strokeWidth: 2.0,
+      startRadian: widget.startAngle + 0.9 * arcLength,
+      lengthRadian: 0.1 * arcLength,
+      color: const Color(0xFF9E9E9E),
+    );
+
+    _notchPainters = (widget.notchGroups ?? <CircularSliderNotchGroup>[])
+        .map((group) {
       // Normalize notch position as a percentage along the arc
       double normalizedPosition;
 
@@ -366,38 +345,101 @@ class _CircularSliderState extends State<CircularSlider> {
       final adjustedRadian =
           (notchRadian + widget.offsetRadian) % (2 * math.pi);
 
+      return SliderNotchPainter(
+        notches: group.notches,
+        radius: widget.radius - widget.track.width + widget.notchRingOffset,
+        radian: adjustedRadian,
+        spacing: group.spacing,
+        offsetRadian:
+            widget.offsetRadian, // Not needed in the painter anymore
+      );
+    }).toList();
+
+    _segmentPainters = (widget.segments ?? <CircularSliderSegment>[])
+        .map((segment) {
+      return SliderTrackPainter(
+        offsetRadian: widget.offsetRadian,
+        radius: widget.radius,
+        strokeWidth: segment.width,
+        strokeCap: segment.strokeCap,
+        startRadian: widget.startAngle + segment.start * arcLength,
+        lengthRadian: segment.length * arcLength,
+        color: segment.color,
+        gradientColors: segment.gradientColors,
+        gradientStops: segment.gradientStops,
+        gradientMode: segment.gradientMode,
+      );
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final center = Offset((size.width / 2), size.height / 2);
+
+        return _buildSliderStack(center);
+      },
+    );
+  }
+
+  Widget _buildSliderStack(Offset center) {
+    final sliderStack = Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        RepaintBoundary(child: _buildTrack()),
+        if (widget.showArrow) RepaintBoundary(child: _buildArrow()),
+        if (widget.notchGroups != null)
+          ..._buildNotches().map((child) => RepaintBoundary(child: child)),
+        if (widget.segments != null)
+          ..._buildSegments().map((child) => RepaintBoundary(child: child)),
+        if (widget.markers != null)
+          ..._buildMarkers(center).map((child) => RepaintBoundary(child: child)),
+        RepaintBoundary(child: _buildKnob(center)),
+      ],
+    );
+
+    if (widget.interactionMode.hasTrack) {
+      return GestureDetector(
+        onPanStart: _handlePanStart,
+        onPanUpdate: (details) => _handlePanUpdate(details),
+        onPanEnd: _handlePanEnd,
+        child: sliderStack,
+      );
+    } else {
+      return sliderStack;
+    }
+  }
+
+  Widget _buildTrack() {
+    return CustomPaint(
+      painter: _trackPainter!,
+      child: Container(),
+    );
+  }
+
+  Widget _buildArrow() {
+    return CustomPaint(
+      painter: _arrowPainter!,
+      child: Container(),
+    );
+  }
+
+  List<Widget> _buildNotches() {
+    return widget.notchGroups!.asMap().entries.map((entry) {
       return CustomPaint(
-        painter: SliderNotchPainter(
-          notches: group.notches,
-          radius: widget.radius - widget.track.width + widget.notchRingOffset,
-          radian: adjustedRadian,
-          spacing: group.spacing,
-          offsetRadian:
-              widget.offsetRadian, // Not needed in the painter anymore
-        ),
+        painter: _notchPainters![entry.key],
         child: Container(),
       );
     }).toList();
   }
 
   List<Widget> _buildSegments() {
-    final arcLength =
-        SliderUtils.getRadianLength(widget.startAngle, widget.endAngle);
-
-    return widget.segments!.map((segment) {
+    return widget.segments!.asMap().entries.map((entry) {
       return CustomPaint(
-        painter: SliderTrackPainter(
-          offsetRadian: widget.offsetRadian,
-          radius: widget.radius,
-          strokeWidth: segment.width,
-          startRadian: widget.startAngle + segment.start * arcLength,
-          lengthRadian: segment.length * arcLength,
-          color: segment.color,
-          gradientColors: segment.gradientColors,
-          gradientStops: segment.gradientStops,
-          gradientMode: segment.gradientMode,
-          strokeCap: segment.strokeCap,
-        ),
+        painter: _segmentPainters![entry.key],
         child: Container(),
       );
     }).toList();

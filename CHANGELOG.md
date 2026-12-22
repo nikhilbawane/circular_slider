@@ -1,3 +1,16 @@
+## 0.2.0
+
+* Performance: static layers (track, arrow, notches, segments, markers) are now
+  painted behind `RepaintBoundary` and their `CustomPainter` instances are cached
+  across builds, so a value change only repaints the knob layer instead of the
+  whole slider.
+* Fixed: track/segment gradient, stroke-cap, and gradient-mode changes now
+  trigger a repaint (`SliderTrackPainter.shouldRepaint` compares all fields).
+* Fixed: `CircularSliderNotchGroup` equality now accounts for `spacing`.
+* Added: `copyWith` to `CircularSliderTrack`, `CircularSliderSegment`,
+  `CircularSliderMarker` and `CircularSliderNotchGroup`.
+* Fully backwards compatible with 0.1.1 — no public API changes.
+
 ## 0.0.1
 
 * Initial release.

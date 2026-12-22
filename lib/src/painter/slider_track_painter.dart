@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../models/enums.dart';
@@ -92,6 +93,10 @@ class SliderTrackPainter extends CustomPainter {
         strokeWidth != oldDelegate.strokeWidth ||
         startRadian != oldDelegate.startRadian ||
         lengthRadian != oldDelegate.lengthRadian ||
-        color != oldDelegate.color;
+        color != oldDelegate.color ||
+        strokeCap != oldDelegate.strokeCap ||
+        !listEquals(gradientColors, oldDelegate.gradientColors) ||
+        !listEquals(gradientStops, oldDelegate.gradientStops) ||
+        gradientMode != oldDelegate.gradientMode;
   }
 }

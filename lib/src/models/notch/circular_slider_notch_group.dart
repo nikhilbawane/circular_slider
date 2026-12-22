@@ -28,16 +28,32 @@ class CircularSliderNotchGroup {
   })  : assert(stepIndex != null || value != null),
         assert(stepIndex == null || value == null);
 
+  CircularSliderNotchGroup copyWith({
+    List<CircularSliderNotch>? notches,
+    double? spacing,
+    double? stepIndex,
+    double? value,
+  }) {
+    return CircularSliderNotchGroup(
+      notches: notches ?? this.notches,
+      spacing: spacing ?? this.spacing,
+      stepIndex: stepIndex,
+      value: value,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
 
     return other is CircularSliderNotchGroup &&
         listEquals(other.notches, notches) &&
+        other.spacing == spacing &&
         other.stepIndex == stepIndex &&
         other.value == value;
   }
 
   @override
-  int get hashCode => notches.hashCode ^ stepIndex.hashCode ^ value.hashCode;
+  int get hashCode =>
+      notches.hashCode ^ spacing.hashCode ^ stepIndex.hashCode ^ value.hashCode;
 }
