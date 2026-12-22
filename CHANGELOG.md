@@ -1,3 +1,9 @@
+## 0.2.1
+
+* Removed deprecated 'package:flutter/material.dart' from the package.
+* The package itself is compatible with flutter >=1.17.0, however the example
+  project will require a newer flutter version.
+
 ## 0.2.0
 
 * Performance: static layers (track, arrow, notches, segments, markers) are now
@@ -11,18 +17,17 @@
   `CircularSliderMarker` and `CircularSliderNotchGroup`.
 * Fully backwards compatible with 0.1.1 — no public API changes.
 
-## 0.0.1
+## 0.1.1
 
-* Initial release.
+* Updated CircularSliderSegment to use normalized values
+* Updated README.md
 
-## 0.0.2
+## 0.1.0
 
-* Fixed pub analysis errors.
-
-## 0.0.3
-
-* Updated example to better demonstrate the widget
-* Reduced Dart SDK requirement to 2.17
+* Gradient colors support for track and segments
+* New `CircularSliderTrack` class for all track properties
+* Renamed all `strokeWidth` fields to `width`
+* Fixed Segment length calculation
 
 ## 0.0.4
 
@@ -37,14 +42,15 @@
 - Fixed logic for value between non-default min & max
 - Updated SliderUtils functions
 
-## 0.1.0
+## 0.0.3
 
-* Gradient colors support for track and segments
-* New `CircularSliderTrack` class for all track properties
-* Renamed all `strokeWidth` fields to `width`
-* Fixed Segment length calculation
+* Updated example to better demonstrate the widget
+* Reduced Dart SDK requirement to 2.17
 
-## 0.1.1
+## 0.0.2
 
-* Updated CircularSliderSegment to use normalized values
-* Updated README.md
+* Fixed pub analysis errors.
+
+## 0.0.1
+
+* Initial release.

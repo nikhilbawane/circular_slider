@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'constants.dart';
 import 'models/enums.dart';
@@ -188,7 +188,8 @@ class _CircularSliderState extends State<CircularSlider> {
         renderBox.globalToLocal(details.globalPosition);
 
     if (checkHitArea &&
-        !_isInHitArea(localPosition, center, widget.radius, widget.track.width)) {
+        !_isInHitArea(
+            localPosition, center, widget.radius, widget.track.width)) {
       return;
     }
 
@@ -209,7 +210,8 @@ class _CircularSliderState extends State<CircularSlider> {
   void _handlePanUpdate(DragUpdateDetails details) {
     if (!_isDragging) return;
 
-    final RenderBox renderBox = _renderBox ??= context.findRenderObject() as RenderBox;
+    final RenderBox renderBox =
+        _renderBox ??= context.findRenderObject() as RenderBox;
     final Size size = renderBox.size;
     final Offset center = size.center(Offset.zero);
 
@@ -322,8 +324,8 @@ class _CircularSliderState extends State<CircularSlider> {
       color: const Color(0xFF9E9E9E),
     );
 
-    _notchPainters = (widget.notchGroups ?? <CircularSliderNotchGroup>[])
-        .map((group) {
+    _notchPainters =
+        (widget.notchGroups ?? <CircularSliderNotchGroup>[]).map((group) {
       // Normalize notch position as a percentage along the arc
       double normalizedPosition;
 
@@ -350,13 +352,12 @@ class _CircularSliderState extends State<CircularSlider> {
         radius: widget.radius - widget.track.width + widget.notchRingOffset,
         radian: adjustedRadian,
         spacing: group.spacing,
-        offsetRadian:
-            widget.offsetRadian, // Not needed in the painter anymore
+        offsetRadian: widget.offsetRadian, // Not needed in the painter anymore
       );
     }).toList();
 
-    _segmentPainters = (widget.segments ?? <CircularSliderSegment>[])
-        .map((segment) {
+    _segmentPainters =
+        (widget.segments ?? <CircularSliderSegment>[]).map((segment) {
       return SliderTrackPainter(
         offsetRadian: widget.offsetRadian,
         radius: widget.radius,
@@ -396,7 +397,8 @@ class _CircularSliderState extends State<CircularSlider> {
         if (widget.segments != null)
           ..._buildSegments().map((child) => RepaintBoundary(child: child)),
         if (widget.markers != null)
-          ..._buildMarkers(center).map((child) => RepaintBoundary(child: child)),
+          ..._buildMarkers(center)
+              .map((child) => RepaintBoundary(child: child)),
         RepaintBoundary(child: _buildKnob(center)),
       ],
     );
